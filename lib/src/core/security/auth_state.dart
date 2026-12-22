@@ -205,6 +205,7 @@ class AuthState extends ChangeNotifier {
   /// [_clearOutbox] swallows its own failure.
   Future<void> _discardSession(SharedPreferences prefs) async {
     try {
+      await prefs.remove(_sessionKey);
       await prefs.remove(_tokenKey);
       await prefs.remove(_userKey);
     } catch (error) {
@@ -216,31 +217,82 @@ class AuthState extends ChangeNotifier {
   Future<void> login({
     required String phone,
     required String password,
-    bool rememberMe = false,
+    bool rememberMe = true,
   }) async {
     final session = _session(await _api.post('/api/login', body: {
       'phone': phone,
       'password': password,
       'remember_me': rememberMe,
     }));
-    await _persist(session.token, session.user);
+    await _persist(session.token, session.user, persist: rememberMe);
   }
 
   Future<void> register({
     required String phone,
-    required String email,
+    String email = '',
     required String fullName,
     required String password,
-    required UserRole role,
+    UserRole role = UserRole.customer,
   }) async {
-    final session = _session(await _api.post('/api/register', body: {
+    final body = <String, dynamic>{
       'phone': phone,
-      'email': email,
       'full_name': fullName,
       'password': password,
       'type': role.wire,
-    }));
-    await _persist(session.token, session.user);
+    };
+    if (email.trim().isNotEmpty) {
+      body['email'] = email.trim();
+    }
+    final session = _session(await _api.post('/api/register', body: body));
+    await _persist(session.token, session.user, persist: true);
+  }
+
+  /// Step 1 of Forgot Password: request a 6-digit SMS OTP for a normalized phone.
+  Future<Map<String, dynamic>> sendPasswordResetOtp(String phone) async {
+    final res = await _api.post('/api/auth/forgot-password/send-otp', body: {
+      'phone': phone,
+    });
+    if (res is Map<String, dynamic>) return res;
+    throw ApiException(S.errUnexpected, cause: res);
+  }
+
+  /// Step 2 of Forgot Password: verify 6-digit OTP and obtain single-use reset token.
+  Future<String> verifyPasswordResetOtp({
+    required String phone,
+    required String code,
+  }) async {
+    final res = await _api.post('/api/auth/forgot-password/verify-otp', body: {
+      'phone': phone,
+      'code': code,
+    });
+    if (res is Map<String, dynamic> && res['reset_token'] is String) {
+      return res['reset_token'] as String;
+    }
+    throw ApiException(S.errUnexpected, cause: res);
+  }
+
+  /// Step 3 of Forgot Password: set new password and auto-authenticate returning user.
+  Future<void> resetPassword({
+    required String phone,
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    final session = _session(
+      await _api.post('/api/auth/forgot-password/reset', body: {
+        'phone': phone,
+        'reset_token': resetToken,
+        'new_password': newPassword,
+      }),
+    );
+    await _persist(session.token, session.user, persist: true);
+  }
+
+  /// Permanently deletes the authenticated user's account, clears all local
+  /// credentials/outbox, and returns the app cleanly to guest/home state.
+  Future<void> deleteAccount() async {
+    await _api.delete('/api/mobile/account');
+    await logout(notifyServer: false);
+    await enterAsGuest(UserRole.customer);
   }
 
   /// Writes the session **and** clears the stale pair, as one envelope.
@@ -266,21 +318,24 @@ class AuthState extends ChangeNotifier {
   /// second, because a store that will not write is not a reason to refuse a
   /// sign-in that the server has already accepted. `notifyListeners()` is
   /// unconditional so the root gate always hears about the new session.
-  Future<void> _persist(String token, User user) async {
+  Future<void> _persist(
+    String token,
+    User user, {
+    bool persist = true,
+  }) async {
     _api.token = token;
     _user = user;
-    // A real account answers the first page's question: the dashboard is now
-    // the signed-in one, so the stored guest choice is dropped.
     _guestRole = null;
-    // A fresh session answers the notice: whatever token failed before is gone.
     _sessionExpired = false;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_sessionKey, _encodeSession(token, user));
-      // One refusal must not skip the key beside it, and the envelope is the
-      // one that matters: if it fails, the old pair is still what the next
-      // launch reads, so leaving it would be harmless. Remove them anyway so
-      // no two copies of a session can exist on one phone.
+      if (persist) {
+        await prefs.setString(_sessionKey, _encodeSession(token, user));
+      } else {
+        // Session-only login ("تذكرني" unchecked): keep in memory only and
+        // ensure no persistent session survives app relaunch.
+        await prefs.remove(_sessionKey);
+      }
       for (final key in [_tokenKey, _userKey, _guestKey]) {
         try {
           await prefs.remove(key);
@@ -289,9 +344,6 @@ class AuthState extends ChangeNotifier {
         }
       }
     } catch (error) {
-      // The account is signed in for as long as this process lives; it simply
-      // will not survive a restart, and the next launch asks again. Refusing
-      // the sign-in now would strand a session the server has already created.
       debugPrint('persist: could not write the session ($error)');
     }
     notifyListeners();
@@ -449,7 +501,15 @@ class AuthState extends ChangeNotifier {
   /// disk, so the next launch may restore a session this sign-out dropped. The
   /// alternative — a sign-out that never completes — is strictly worse, and is
   /// the loop above.
-  Future<void> logout() async {
+  Future<void> logout({bool notifyServer = true}) async {
+    final previousToken = _api.token;
+    if (notifyServer && previousToken != null && previousToken.isNotEmpty) {
+      try {
+        await _api.post('/api/logout');
+      } catch (_) {
+        // Best-effort server revoke; never block local logout.
+      }
+    }
     _api.token = null;
     _user = null;
     _guestRole = null;

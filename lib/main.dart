@@ -11,6 +11,7 @@ import 'src/core/diagnostics/crash_reporter.dart';
 import 'src/core/location/place_state.dart';
 import 'src/core/network/api_client.dart';
 import 'src/core/security/auth_state.dart';
+import 'src/data/dairas.dart';
 
 Future<void> main() async {
   // The clock starts on the first line of the launch, so the number the
@@ -70,4 +71,5 @@ Future<void> main() async {
   // The stored fix lands a few frames after the first paint, exactly like the
   // session does: `PlaceWarmup` rebuilds whatever needs it when it arrives.
   unawaited(place.restore());
+  unawaited(DairaIndex.instance.ensureLoaded());
 }

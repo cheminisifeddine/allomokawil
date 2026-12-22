@@ -1,0 +1,23 @@
+{
+  "name": "الو مقاول — Allo Moqawel",
+  "short_name": "الو مقاول",
+  "description": "منصة المقاولين والحرفيين الموثوقين في الجزائر",
+  "start_url": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar-DZ",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

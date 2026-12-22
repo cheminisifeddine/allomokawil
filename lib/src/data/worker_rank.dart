@@ -67,10 +67,18 @@ import '../models/worker.dart';
 /// Server order is preserved inside each group — see the header for what that
 /// costs and why it is the whole point.
 List<WorkerProfile> evidenceBeforeAssertion(List<WorkerProfile> rows) {
+  final featured = <WorkerProfile>[];
   final proven = <WorkerProfile>[];
   final unproven = <WorkerProfile>[];
   for (final w in rows) {
-    (w.totalReviews > 1 ? proven : unproven).add(w);
+    if (w.isActiveFeatured) {
+      featured.add(w);
+    } else if (w.totalReviews > 1) {
+      proven.add(w);
+    } else {
+      unproven.add(w);
+    }
   }
-  return <WorkerProfile>[...proven, ...unproven];
+  featured.sort((a, b) => b.featuredRank.compareTo(a.featuredRank));
+  return <WorkerProfile>[...featured, ...proven, ...unproven];
 }

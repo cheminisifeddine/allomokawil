@@ -116,26 +116,11 @@ class WorkerProfile implements RenderableRow {
   final String? coverImageUrl;
   final String? avatarUrl;
   final String? wilaya;
+  final String? daira;
   final String? commune;
-  /// The number a customer can find this contractor by, or null when the wire
-  /// did not send one.
-  ///
-  /// **Null, not `''` and never `0`** — the same rule as every other unmeasured
-  /// value in this model, and the reason a row without a number is searchable
-  /// as "carries no number" rather than as user 0.
-  ///
-  /// Measured live on 5 Oct 2026: `phone` is present on **97 of 97** rows of
-  /// `GET /api/mobile/workers/search` and on `/api/mobile/workers/$id`, every
-  /// one exactly 10 digits. Until this field existed the app dropped the single
-  /// column the wire sends for *every* contractor, and `browse_screen` could
-  /// not answer the search an Algerian customer runs most often — see
-  /// [WorkerPhoneSearch] for what that cost.
-  ///
-  /// **It is a search key here, never a display value.** Nothing in this app
-  /// prints a contractor's phone: the whole contact path is «مراسلة», the
-  /// in-app thread, and exposing a number the customer could call outside the
-  /// platform is a product decision the founder has not made. Parsing it does
-  /// not imply printing it.
+  final bool isFeatured;
+  final int featuredRank;
+  final String? featuredUntil;
   final String? phone;
 
   const WorkerProfile({
@@ -160,7 +145,11 @@ class WorkerProfile implements RenderableRow {
     this.coverImageUrl,
     this.avatarUrl,
     this.wilaya,
+    this.daira,
     this.commune,
+    this.isFeatured = false,
+    this.featuredRank = 0,
+    this.featuredUntil,
     this.phone,
   });
 
@@ -234,19 +223,23 @@ class WorkerProfile implements RenderableRow {
       // all, because `Taxonomy.wilayaNameOrNull` answers null for a code it
       // does not know and the card then draws no chip.
       wilaya: _wireText(json['user_wilaya'] ?? json['wilaya']),
-      // Copy: the edit form seeds its commune box with this
-      // (`profile_edit_screen.dart`), so a number here is a number typed into
-      // a place.
+      daira: _text(json['daira'] ?? json['user_daira']),
       commune: _text(json['commune']),
-      // A number is a **key** here, not copy: it is the one field the
-      // directory searches on, and `0550000009` and a trailing space are the
-      // same claim about the same man. It is deliberately *not*
-      // `DzPhone.canonical`, because
-      // normalising here would make the stored value stop being the wire's
-      // value and hide a server that sends two spellings of one number. The
-      // fold belongs to the comparison, not to the parser.
+      isFeatured: _flag(json['is_featured']),
+      featuredRank: _nullableInt(json['featured_rank']) ?? 0,
+      featuredUntil: _text(json['featured_until']),
       phone: _wireKeyOrNull(json['phone']),
     );
+  }
+
+  /// True when this contractor holds an active paid/sponsored featured slot
+  /// for the "أفضل المقاولين" showcase.
+  bool get isActiveFeatured {
+    if (!isFeatured) return false;
+    final until = featuredUntil;
+    if (until == null || until.isEmpty) return true;
+    final parsed = DateTime.tryParse(until.replaceFirst(' ', 'T'));
+    return parsed == null || parsed.isAfter(DateTime.now());
   }
 
   /// True only when documents have really been filed and are awaiting review.

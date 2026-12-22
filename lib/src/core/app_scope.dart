@@ -97,5 +97,6 @@ class AppScope extends InheritedWidget {
       api != old.api ||
       auth != old.auth ||
       place != old.place ||
-      trust != old.trust;
+      trust != old.trust ||
+      messages != old.messages;
 }

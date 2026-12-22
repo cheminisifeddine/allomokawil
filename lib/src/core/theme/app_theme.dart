@@ -17,40 +17,39 @@ import 'motion.dart';
 class AppTheme {
   AppTheme._();
 
-  // ── Brand ──────────────────────────────────────────────────────────────
-  /// Deep navy — brand, headers, the hero panel, and the primary text ink.
-  /// On the white canvas it is never a *background* for a card (that is
-  /// `surface`), only for the hero panel and for the ink that sits **on gold**.
-  static const Color navy = Color(0xFF16213E);
-  static const Color navyDeep = Color(0xFF0F1830);
-  static const Color navySoft = Color(0xFF243457);
+  // ── Brand (Google Stitch v2.0 Algerian RTL Design System) ──────────────
+  /// Deep Slate Navy — primary ink, primary actions, active nav pill.
+  static const Color navy = Color(0xFF0F172A);
+  static const Color navyDeep = Color(0xFF0B1120);
+  static const Color navySoft = Color(0xFF1E293B);
 
-  /// Warm gold — the single call-to-action colour (board palette).
-  static const Color accent = Color(0xFFE8A33D);
-  static const Color accentDeep = Color(0xFF9B6415);
-  static const Color accentWash = Color(0xFFFDF3E3);
+  /// Warm Construction Amber/Gold — high-trust accent.
+  static const Color accent = Color(0xFFD97706);
+  static const Color accentLight = Color(0xFFF59E0B);
+  static const Color accentDeep = Color(0xFFB45309);
+  static const Color accentWash = Color(0xFFFEF3C7);
 
-  // ── Neutrals — white canvas ────────────────────────────────────────────
+  // ── Neutrals — pure white canvas & soft warm slate surfaces ────────────
   static const Color bg = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceAlt = Color(0xFFF6F7F9);
-  static const Color line = Color(0xFFE8E8EC);
-  static const Color lineSoft = Color(0xFFF2F2F5);
+  static const Color surfaceAlt = Color(0xFFF8FAFC);
+  static const Color line = Color(0xFFE2E8F0);
+  static const Color lineSoft = Color(0xFFF1F5F9);
 
   // ── Text ───────────────────────────────────────────────────────────────
-  static const Color textPrimary = Color(0xFF101828);
-  static const Color textSecondary = Color(0xFF475065);
-  static const Color textMuted = Color(0xFF6C707A);
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF475569);
+  static const Color textMuted = Color(0xFF64748B);
   static const Color onNavy = Color(0xFFFFFFFF);
-  static const Color onNavyMuted = Color(0xFFB9C2D6);
+  static const Color onNavyMuted = Color(0xFFCBD5E1);
 
   // ── Semantic ───────────────────────────────────────────────────────────
-  static const Color success = Color(0xFF1B7E50);
-  static const Color successWash = Color(0xFFE7F5EE);
-  static const Color danger = Color(0xFFC33F39);
-  static const Color dangerWash = Color(0xFFFCEDEC);
-  static const Color info = Color(0xFF2C6FBB);
-  static const Color infoWash = Color(0xFFEAF2FB);
+  static const Color success = Color(0xFF15803D);
+  static const Color successWash = Color(0xFFDCFCE7);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color dangerWash = Color(0xFFFEF2F2);
+  static const Color info = Color(0xFF0F172A);
+  static const Color infoWash = Color(0xFFF1F5F9);
 
   /// The rating star glyph — a meaningful graphic, so WCAG 1.4.11 asks it to
   /// clear 3:1 against whatever it is drawn on. This is the nearest gold that

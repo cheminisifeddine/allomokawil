@@ -65,6 +65,7 @@ class Quote {
   /// this wire does: D1 writes UTC with no zone marker, so `tryParse` would
   /// read it as Algiers wall-clock and date the bid an hour early.
   final DateTime? createdAt;
+  final String? workerReply;
 
   const Quote({
     required this.id,
@@ -178,6 +179,7 @@ class Review {
   /// would read it as Algiers wall-clock — so the review would be dated an
   /// hour off, and one sent late on the 31st would file itself under the 1st.
   final DateTime? createdAt;
+  final String? workerReply;
 
   /// True when [rating] is a score somebody actually chose.
   ///
@@ -198,6 +200,7 @@ class Review {
     required this.images,
     required this.customerFullName,
     this.createdAt,
+    this.workerReply,
   });
 
   factory Review.fromJson(Map<String, dynamic> json) {
@@ -216,6 +219,7 @@ class Review {
       // Nullable on purpose: a row the server could not date is an absence,
       // and `review_order.dart` puts those last rather than dropping them.
       createdAt: parseServerTime(json['created_at']),
+      workerReply: _text(json['worker_reply']),
     );
   }
 }// ---- reading the payload, not casting it -----------------------------------

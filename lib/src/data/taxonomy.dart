@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../core/text/arabic_search.dart';
+
 /// Static taxonomy shared with the web app — offline-cached so the core
-/// screens work without a connection. Mirrors `/root/finili/app/lib/constants.ts`.
+/// screens work without a connection. Mirrors `/root/finili/app/lib/taxonomy.ts`.
 class Taxonomy {
   Taxonomy._();
 
-  /// All 58 Algerian wilayas.
+  /// All 69 official Algerian wilayas (58 historical + 11 newly promoted
+  /// wilayas 59–69 including 68 بوسعادة / Bou Saâda).
   static const List<({String id, String name})> wilayas = [
     (id: '01', name: 'أدرار'),
     (id: '02', name: 'الشلف'),
@@ -52,7 +55,7 @@ class Taxonomy {
     (id: '43', name: 'ميلة'),
     (id: '44', name: 'عين الدفلى'),
     (id: '45', name: 'النعامة'),
-    (id: '46', name: 'عين تيموشنت'),
+    (id: '46', name: 'عين تموشنت'),
     (id: '47', name: 'غرداية'),
     (id: '48', name: 'غليزان'),
     (id: '49', name: 'تيميمون'),
@@ -65,7 +68,106 @@ class Taxonomy {
     (id: '56', name: 'جانت'),
     (id: '57', name: 'المغير'),
     (id: '58', name: 'المنيعة'),
+    (id: '59', name: 'آفلو'),
+    (id: '60', name: 'بريكة'),
+    (id: '61', name: 'القنطرة'),
+    (id: '62', name: 'بير العاتر'),
+    (id: '63', name: 'العريشة'),
+    (id: '64', name: 'قصر الشلالة'),
+    (id: '65', name: 'عين وسارة'),
+    (id: '66', name: 'مسعد'),
+    (id: '67', name: 'قصر البخاري'),
+    (id: '68', name: 'بوسعادة'),
+    (id: '69', name: 'الأبيض سيدي الشيخ'),
   ];
+
+  static const Map<String, String> wilayaLatin = {
+    '01': 'Adrar',
+    '02': 'Chlef',
+    '03': 'Laghouat',
+    '04': 'Oum El Bouaghi',
+    '05': 'Batna',
+    '06': 'Bejaia',
+    '07': 'Biskra',
+    '08': 'Bechar',
+    '09': 'Blida',
+    '10': 'Bouira',
+    '11': 'Tamanrasset',
+    '12': 'Tebessa',
+    '13': 'Tlemcen',
+    '14': 'Tiaret',
+    '15': 'Tizi Ouzou',
+    '16': 'Alger Algiers',
+    '17': 'Djelfa',
+    '18': 'Jijel',
+    '19': 'Setif',
+    '20': 'Saida',
+    '21': 'Skikda',
+    '22': 'Sidi Bel Abbes',
+    '23': 'Annaba',
+    '24': 'Guelma',
+    '25': 'Constantine',
+    '26': 'Medea',
+    '27': 'Mostaganem',
+    '28': "M'Sila Msila",
+    '29': 'Mascara',
+    '30': 'Ouargla',
+    '31': 'Oran',
+    '32': 'El Bayadh',
+    '33': 'Illizi',
+    '34': 'Bordj Bou Arreridj BBA',
+    '35': 'Boumerdes',
+    '36': 'El Tarf',
+    '37': 'Tindouf',
+    '38': 'Tissemsilt',
+    '39': 'El Oued',
+    '40': 'Khenchela',
+    '41': 'Souk Ahras',
+    '42': 'Tipaza',
+    '43': 'Mila',
+    '44': 'Ain Defla',
+    '45': 'Naama',
+    '46': 'Ain Temouchent',
+    '47': 'Ghardaia',
+    '48': 'Relizane',
+    '49': 'Timimoun',
+    '50': 'Bordj Badji Mokhtar',
+    '51': 'Ouled Djellal',
+    '52': 'Beni Abbes',
+    '53': 'In Salah Ain Salah',
+    '54': 'In Guezzam Ain Guezzam',
+    '55': 'Touggourt',
+    '56': 'Djanet',
+    '57': "El M'Ghair El Mghair",
+    '58': 'El Menia El Golea',
+    '59': 'Aflou',
+    '60': 'Barika',
+    '61': 'El Kantara',
+    '62': 'Bir El Ater',
+    '63': 'El Aricha',
+    '64': 'Ksar Chellala',
+    '65': 'Ain Oussera',
+    '66': 'Messaad',
+    '67': 'Ksar El Boukhari',
+    '68': 'Bou Saada Boussaada Bousaada',
+    '69': 'El Abiodh Sidi Cheikh',
+  };
+
+  /// Instant filter for the Wilaya picker sheet by Arabic name, Latin name, or code.
+  static List<({String id, String name})> searchWilayas(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return wilayas;
+    return [
+      for (final w in wilayas)
+        if (ArabicSearch.matches(trimmed, [
+          w.id,
+          '${int.tryParse(w.id) ?? w.id}',
+          w.name,
+          wilayaLatin[w.id] ?? '',
+        ]))
+          w,
+    ];
+  }
 
   /// Service categories — the professional taxonomy of the marketplace.
   ///
@@ -308,8 +410,9 @@ class Taxonomy {
   static String? wilayaNameOrNull(String? id) {
     final key = id?.trim() ?? '';
     if (key.isEmpty) return null;
+    final padded = int.tryParse(key)?.toString().padLeft(2, '0') ?? key;
     for (final w in wilayas) {
-      if (w.id == key) return w.name;
+      if (w.id == padded || w.name == key) return w.name;
     }
     return null;
   }

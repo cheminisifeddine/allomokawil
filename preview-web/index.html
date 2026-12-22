@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>الو مقاول — Allo Moqawel v2.0 (10/10 Full App)</title>
+  <meta name="description" content="الو مقاول — منصة المقاولين والحرفيين الموثوقين في جميع ولايات ودوائر الجزائر." />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="preview-shell">
+    <!-- Desktop Companion Guide (hidden on mobile viewports <= 820px) -->
+    <aside class="desktop-guide" aria-label="لوحة معاينة الو مقاول v2.0">
+      <div class="guide-brand">
+        <img src="/assets/logo.svg" alt="الو مقاول" width="44" height="44" />
+        <div>
+          <div class="guide-title">الو مقاول <span class="badge-v2">v2.0 Pro</span></div>
+          <div class="guide-sub">Full App · Client &amp; Moqawel Modes</div>
+        </div>
+      </div>
+
+      <p class="guide-desc">
+        تطبيق متكامل بالكامل: <strong>ملف مقاول احترافي 10/10</strong> (غلاف، معرض أعمال، توثيق، تقييمات)، <strong>69 ولاية و593 دائرة</strong> (بما فيها <strong>68 - بوسعادة</strong>)، مشاريع وعروض أسعار، محادثات فورية، إشعارات، ولوحة مقاول كاملة (السوق، التوثيق، الباقات).
+      </p>
+
+      <div class="guide-section">
+        <div class="guide-label">تبديل الدور السريع (للمعاينة)</div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <button type="button" class="guide-btn" id="quick-client-mode">دخول كزبون</button>
+          <button type="button" class="guide-btn" id="quick-worker-mode">دخول كمقاول</button>
+        </div>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-label">التنقل السريع بين الشاشات</div>
+        <div class="guide-nav">
+          <button type="button" class="guide-btn" data-jump="home">1. استكشف (الرئيسية)</button>
+          <button type="button" class="guide-btn" data-jump="search">2. البحث (69 ولاية + دائرة)</button>
+          <button type="button" class="guide-btn" data-jump="worker-showcase">3. ملف المقاول 10/10 (معرض وتوثيق)</button>
+          <button type="button" class="guide-btn" data-jump="projects">4. مشاريعي + عروض الأسعار</button>
+          <button type="button" class="guide-btn" data-jump="messages">5. الرسائل (محادثة فورية)</button>
+          <button type="button" class="guide-btn" data-jump="account">6. حسابي / لوحة المقاول</button>
+          <button type="button" class="guide-btn" data-jump="login">7. تسجيل الدخول + OTP</button>
+        </div>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-label">حسابات تجريبية جاهزة</div>
+        <div class="guide-demo-box">
+          <div>زبون: <code dir="ltr">05 50 12 34 56</code></div>
+          <div>مقاول: <code dir="ltr">06 61 00 00 01</code></div>
+          <div>كلمة السر: <code dir="ltr">password123</code></div>
+          <div>رمز تفعيل Pro: <code dir="ltr">ALLO-PRO-2026</code></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile App Viewport Frame -->
+    <main class="phone-frame" id="app-frame">
+      <div id="app-view" class="app-view" aria-live="polite"></div>
+
+      <!-- Fixed Minimalist Bottom Navigation Bar (dynamic per Client / Moqawel role) -->
+      <nav class="bottom-nav" id="bottom-nav" aria-label="التنقل الرئيسي"></nav>
+
+      <!-- Sticky Footer Slot (for Moqawel Profile CTA / Chat Composer) -->
+      <div id="sticky-slot" class="sticky-slot" hidden></div>
+
+      <!-- Modal & Bottom Sheet Portal -->
+      <div id="sheet-root" class="sheet-root" hidden></div>
+      <div id="toast-root" class="toast-root" aria-live="assertive"></div>
+    </main>
+  </div>
+
+  <script src="/data/geography.js"></script>
+  <script src="/data/contractors.js"></script>
+  <script src="/data/app_data.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

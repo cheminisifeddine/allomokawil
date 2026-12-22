@@ -71,21 +71,22 @@ class Repository {
   Future<List<WorkerProfile>> searchWorkers({
     String? category,
     String? wilaya,
+    String? daira,
     String? query,
   }) async {
     final q = <String>[
-      if (category != null) 'category=$category',
-      if (wilaya != null) 'wilaya=$wilaya',
+      if (category != null && category.trim().isNotEmpty)
+        'category=${Uri.encodeQueryComponent(category.trim())}',
+      if (wilaya != null && wilaya.trim().isNotEmpty)
+        'wilaya=${Uri.encodeQueryComponent(wilaya.trim())}',
+      if (daira != null && daira.trim().isNotEmpty)
+        'daira=${Uri.encodeQueryComponent(daira.trim())}',
       if (query != null && query.trim().isNotEmpty)
         'q=${Uri.encodeQueryComponent(query.trim())}',
     ].join('&');
     final rows = _rows(
         await _api.get('/api/mobile/workers/search${q.isEmpty ? '' : '?$q'}'),
         WorkerProfile.fromJson);
-    // The server matches `category` on a substring, so its answer is a
-    // superset: `category=wallpaper` came back with six painters in it on
-    // 4 Oct. See `data/trade_exact.dart` for the measurement. Server order is
-    // kept exactly — this narrows membership, it does not re-rank.
     return exactTradeOnly(rows, category);
   }
 
