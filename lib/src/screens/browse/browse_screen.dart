@@ -562,7 +562,7 @@ class _WilayaPickerSheetState extends State<_WilayaPickerSheet> {
                         color: widget.selectedWilaya == w.id
                             ? AppTheme.navy
                             : AppTheme.surfaceAlt,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppTheme.rXs),
                       ),
                       child: Text(
                         w.id,

@@ -484,7 +484,8 @@ class _HomeHeader extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppTheme.surface,
-        border: Border(bottom: BorderSide(color: AppTheme.line, width: 1)),
+        border: Border(
+            bottom: BorderSide(color: AppTheme.line, width: AppTheme.hairline)),
       ),
       child: SafeArea(
         bottom: false,

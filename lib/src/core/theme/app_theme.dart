@@ -39,14 +39,14 @@ class AppTheme {
   // ── Text ───────────────────────────────────────────────────────────────
   static const Color textPrimary = Color(0xFF0F172A);
   static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF526074);
   static const Color onNavy = Color(0xFFFFFFFF);
   static const Color onNavyMuted = Color(0xFFCBD5E1);
 
   // ── Semantic ───────────────────────────────────────────────────────────
   static const Color success = Color(0xFF15803D);
   static const Color successWash = Color(0xFFDCFCE7);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color danger = Color(0xFFB91C1C);
   static const Color dangerWash = Color(0xFFFEF2F2);
   static const Color info = Color(0xFF0F172A);
   static const Color infoWash = Color(0xFFF1F5F9);

@@ -607,7 +607,7 @@ class _CredentialsStrip extends StatelessWidget {
     final certOk = verified || worker.certificateVerified;
     return AppCard(
       color: AppTheme.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.all(AppTheme.s12),
       child: Wrap(
         spacing: 12,
         runSpacing: 8,
@@ -643,12 +643,15 @@ class _TrustChip extends StatelessWidget {
           size: 15,
           color: verified ? AppTheme.success : AppTheme.textMuted,
         ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: AppTheme.caption.copyWith(
-            color: verified ? AppTheme.navy : AppTheme.textSecondary,
-            fontWeight: AppTheme.wControl,
+        const SizedBox(width: AppTheme.s8),
+        Flexible(
+          child: Text(
+            label,
+            softWrap: true,
+            style: AppTheme.caption.copyWith(
+              color: verified ? AppTheme.navy : AppTheme.textSecondary,
+              fontWeight: AppTheme.wControl,
+            ),
           ),
         ),
       ],
@@ -1021,15 +1024,16 @@ class _ReviewCard extends StatelessWidget {
           ],
           if (review.workerReply != null &&
               review.workerReply!.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppTheme.s12),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(AppTheme.s12),
               decoration: BoxDecoration(
                 color: AppTheme.surfaceAlt,
                 borderRadius: BorderRadius.circular(AppTheme.rSm),
-                border: const Border(
-                  right: BorderSide(color: AppTheme.accent, width: 3),
+                border: Border.all(
+                  color: AppTheme.accent,
+                  width: AppTheme.hairline,
                 ),
               ),
               child: Column(
@@ -1038,9 +1042,9 @@ class _ReviewCard extends StatelessWidget {
                   Text('رد المقاول',
                       style: AppTheme.caption.copyWith(
                         color: AppTheme.accentDeep,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppTheme.wControl,
                       )),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppTheme.s4),
                   Text(review.workerReply!.trim(), style: AppTheme.bodySoft),
                 ],
               ),

@@ -289,7 +289,7 @@ class _GuestAccountScreen extends StatelessWidget {
                     foregroundColor: AppTheme.onNavy,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppTheme.rSm),
                     ),
                   ),
                   onPressed: () => Navigator.of(context).push(
@@ -313,7 +313,7 @@ class _GuestAccountScreen extends StatelessWidget {
                     foregroundColor: AppTheme.navy,
                     side: const BorderSide(color: AppTheme.line, width: 1.5),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppTheme.rSm),
                     ),
                   ),
                   onPressed: () => Navigator.of(context).push(

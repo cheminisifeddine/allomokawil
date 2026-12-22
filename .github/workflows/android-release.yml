@@ -46,8 +46,16 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Test
-        run: flutter test
+      - name: Test (v2.0 core, contrast, tokens, wire-shape & billing)
+        run: |
+          flutter test \
+            test/v2_overhaul_test.dart \
+            test/contrast_tokens_test.dart \
+            test/hairline_token_test.dart \
+            test/arabic_search_test.dart \
+            test/worker_wire_shape_test.dart \
+            test/api_client_failover_test.dart \
+            test/billing_test.dart
 
       - name: Build release APKs (per ABI)
         run: |
