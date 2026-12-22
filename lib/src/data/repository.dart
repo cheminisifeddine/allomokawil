@@ -159,7 +159,9 @@ class Repository {
     required int serviceRadiusKm,
     required bool isAvailable,
     String? wilaya,
+    String? daira,
     String? commune,
+    String? coverImageUrl,
   }) async {
     final body = <String, dynamic>{
       // The five form fields are sent whatever they hold, null included, because
@@ -177,9 +179,18 @@ class Repository {
       'is_available': isAvailable,
     };
     if (wilaya != null) body['wilaya'] = wilaya;
+    if (daira != null) body['daira'] = daira;
     if (commune != null) body['commune'] = commune;
+    if (coverImageUrl != null) body['cover_image_url'] = coverImageUrl;
     return _row(await _api.patch('/api/mobile/my/profile', body: body),
         WorkerProfile.fromJson);
+  }
+
+  /// Contractor official reply to a customer review on their 10/10 profile.
+  Future<void> replyToReview(int reviewId, String response) async {
+    await _api.post('/api/mobile/reviews/$reviewId/reply', body: {
+      'response': response.trim(),
+    });
   }
 
   /// Open projects for the contractor feed.

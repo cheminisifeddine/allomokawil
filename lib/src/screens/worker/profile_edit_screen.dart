@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/text/dz_number.dart';
+import '../../data/dairas.dart';
 import '../../data/repository.dart';
 import '../../data/taxonomy.dart';
 import '../../widgets/category_grid.dart';
+import '../../widgets/net_image.dart';
 import '../../widgets/number_field.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/skeletons.dart';
@@ -33,14 +38,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _name = TextEditingController();
   final _bio = TextEditingController();
   final _years = TextEditingController();
-  final _minPrice = TextEditingController();
-  final _maxPrice = TextEditingController();
 
   final Set<String> _specialties = {};
   bool _available = true;
+  String? _wilaya;
+  String? _daira;
+  String? _coverImageUrl;
+  bool _uploadingCover = false;
   /// The slider's own opening position, reused when a profile never set one.
-  /// The slider's floor is 1 and the backend's default is 30, so 0 is not a
-  /// value this screen can show and the old `clamp(1, 200)` was hiding that.
   static const _kDefaultRadiusKm = 30.0;
   double _radius = _kDefaultRadiusKm;
 
@@ -77,8 +82,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     _name.dispose();
     _bio.dispose();
     _years.dispose();
-    _minPrice.dispose();
-    _maxPrice.dispose();
     super.dispose();
   }
 
@@ -91,22 +94,21 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     });
     try {
       final p = await _repo.myProfile();
+      await DairaIndex.instance.ensureLoaded();
       if (!mounted) return;
       setState(() {
         _loaded = true;
         _name.text = p.fullName;
         _bio.text = p.bio ?? '';
         _years.text = p.experienceYears > 0 ? '${p.experienceYears}' : '';
-        _minPrice.text = p.priceRangeMin != null ? '${p.priceRangeMin}' : '';
-        _maxPrice.text = p.priceRangeMax != null ? '${p.priceRangeMax}' : '';
+        _wilaya = p.wilaya;
+        _daira = p.daira;
+        _coverImageUrl = p.coverImageUrl;
         _specialties
           ..clear()
           // Legacy rows may still hold a slug dialect we no longer write.
           ..addAll(p.specialties.map(Taxonomy.canonical));
         _available = p.isAvailable;
-        // A profile that never set a radius opens on the slider's own default
-        // rather than on 0, which the slider has no position for. See
-        // [serviceRadiusAr]: null here means the same thing it means there.
         _radius =
             (p.serviceRadiusKm ?? _kDefaultRadiusKm.round()).clamp(1, 200).toDouble();
         _loading = false;
@@ -120,17 +122,35 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     }
   }
 
+  Future<void> _pickCoverPhoto() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (!mounted || picked == null) return;
+    setState(() {
+      _uploadingCover = true;
+      _error = null;
+    });
+    try {
+      final url = await _repo.uploadDocument(File(picked.path));
+      if (!mounted) return;
+      setState(() {
+        _coverImageUrl = url;
+        _uploadingCover = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _uploadingCover = false;
+        _error = errorCopy(e);
+      });
+    }
+  }
+
   Future<void> _save() async {
     final name = _name.text.trim();
-    // Folded parse — `٨` on an Arabic keypad and `2.500` are the same 2500 here.
-    // Each parser is called with the same width its box was built with, so a
-    // narrowed field is narrowed in both places. `_years` was already roofed at
-    // 70 but its box still accepted 12 digits — the value that reached the API
-    // was decided by the parser, and the keyboard was free to disagree.
-    final min = DzNumber.tryParse(_minPrice.text,
-        max: DzNumber.maxAmountDzd, maxDigits: DzNumber.amountDigits);
-    final max = DzNumber.tryParse(_maxPrice.text,
-        max: DzNumber.maxAmountDzd, maxDigits: DzNumber.amountDigits);
     final years = DzNumber.tryParse(
       _years.text,
       max: DzNumber.maxExperienceYears,
@@ -145,46 +165,19 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       setState(() => _error = 'اختر تخصصاً واحداً على الأقل');
       return;
     }
-    // Empty stays valid: every one of these is optional. A non-empty field that
-    // did not yield a number is not optional, it is a mistake to name.
     if (_years.text.trim().isNotEmpty && years == null) {
       setState(() => _error =
           'سنوات الخبرة يجب أن تكون رقماً بين 0 و ${DzNumber.maxExperienceYears}');
       return;
     }
-    for (final f in [_minPrice, _maxPrice]) {
-      if (f.text.trim().isNotEmpty &&
-          DzNumber.tryParse(f.text,
-                  max: DzNumber.maxAmountDzd, maxDigits: DzNumber.amountDigits) ==
-              null) {
-        // Two mistakes, one sentence each. "Not a number" for text with no
-        // digits in it, and a ceiling sentence for a number that is simply
-        // too large — a price range of 999999999999 دج is a number this app
-        // should not quote, and telling the man it "is not a number" teaches
-        // him the form is broken rather than that he typed too much.
-        setState(() => _error = DzNumber.digits(f.text).isEmpty
-            ? 'أسعارك يجب أن تكون أرقاماً بالدينار'
-            : 'أسعارك يجب ألا تتجاوز ${DzNumber.maxAmountDzd} دج');
-        return;
-      }
-    }
-    if (min != null && max != null && min > max) {
-      setState(() => _error = 'أدنى سعر يجب أن يكون أقل من أعلى سعر');
-      return;
-    }
 
-    // The values this form is about to send, captured **before** the PATCH
-    // leaves. It is the only handle on a row whose answer is in flight, and it
-    // is the other half of the defect: the PATCH answers 200 with whatever the
-    // server decided to keep, so the answer cannot tell us whether *our* value
-    // is the one in it.
     final sent = ProfileSnapshot.form(
       fullName: name,
       bio: _bio.text.trim(),
       specialties: _specialties,
       experienceYears: years ?? 0,
-      priceRangeMin: min,
-      priceRangeMax: max,
+      priceRangeMin: null,
+      priceRangeMax: null,
       serviceRadiusKm: _radius.round(),
       isAvailable: _available,
     );
@@ -199,10 +192,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         bio: _bio.text.trim(),
         specialties: _specialties.toList(),
         experienceYears: years ?? 0,
-        priceRangeMin: min,
-        priceRangeMax: max,
+        priceRangeMin: null,
+        priceRangeMax: null,
         serviceRadiusKm: _radius.round(),
         isAvailable: _available,
+        wilaya: _wilaya,
+        daira: _daira,
+        coverImageUrl: _coverImageUrl,
       );
       if (!mounted) return;
       // A 200 is not a confirmation that the form's own values were kept, so
@@ -325,6 +321,71 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 // to reach the form's last field and taps the pinned save, it
                 // is not built at all. Printing it only here would have made a
                 // refused save show nothing at all.
+                const SectionTitle('صورة الغلاف (ملفك الاحترافي)',
+                    icon: Icons.panorama_rounded),
+                const _Hint(
+                    'أضف صورة لأفضل مشروع أنجزته لتظهر كغلاف احترافي أعلى ملفك.'),
+                const SizedBox(height: AppTheme.s12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppTheme.rMd),
+                  child: Stack(
+                    children: [
+                      Container(
+                        height: 144,
+                        width: double.infinity,
+                        color: AppTheme.navy,
+                        child: _coverImageUrl != null &&
+                                _coverImageUrl!.isNotEmpty
+                            ? NetImage(
+                                _coverImageUrl!,
+                                width: double.infinity,
+                                height: 144,
+                                fit: BoxFit.cover,
+                              )
+                            : Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                        Icons.add_photo_alternate_outlined,
+                                        size: 32,
+                                        color: AppTheme.accentLight),
+                                    const SizedBox(height: AppTheme.s8),
+                                    Text('اختر صورة غلاف لملف المقاول',
+                                        style: AppTheme.caption.copyWith(
+                                            color: AppTheme.onNavyMuted)),
+                                  ],
+                                ),
+                              ),
+                      ),
+                      Positioned(
+                        left: AppTheme.s12,
+                        bottom: AppTheme.s12,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.accent,
+                            foregroundColor: AppTheme.onNavy,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.rSm),
+                            ),
+                          ),
+                          onPressed: _uploadingCover ? null : _pickCoverPhoto,
+                          icon: Icon(
+                            _uploadingCover
+                                ? Icons.hourglass_top_rounded
+                                : Icons.photo_camera_outlined,
+                            size: 18,
+                          ),
+                          label: Text(_uploadingCover
+                              ? 'جاري الرفع...'
+                              : 'تغيير الغلاف'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SectionTitle('الاسم الظاهر', icon: Icons.badge_rounded),
                 TextField(
                   controller: _name,
@@ -368,45 +429,55 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   maxDigits: DzNumber.experienceDigits,
                   onChanged: (_) => setState(() => _error = null),
                 ),
-                const SectionTitle('أسعارك (دج)', icon: Icons.payments_rounded),
-                const _Hint('اتركهما فارغين إذا كنت تفضل التسعير حسب المشروع.'),
-                const SizedBox(height: AppTheme.s12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _FieldLabel('من (دج)'),
-                          const SizedBox(height: 6),
-                          NumberField(
-                            controller: _minPrice,
-                            hintText: '2500',
-                            maxDigits: DzNumber.amountDigits,
-                            onChanged: (_) => setState(() => _error = null),
-                          ),
-                        ],
+                const SectionTitle('الولاية والدائرة',
+                    icon: Icons.location_on_outlined),
+                DropdownButtonFormField<String>(
+                  initialValue: (_wilaya != null &&
+                          Taxonomy.wilayas.any((w) => w.id == _wilaya))
+                      ? _wilaya
+                      : null,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    hintText: 'اختر الولاية (69 ولاية)',
+                    prefixIcon: Icon(Icons.map_outlined),
+                  ),
+                  items: [
+                    for (final w in Taxonomy.wilayas)
+                      DropdownMenuItem(
+                        value: w.id,
+                        child: Text('${w.id} - ${w.nameAr}'),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const _FieldLabel('إلى (دج)'),
-                          const SizedBox(height: 6),
-                          NumberField(
-                            controller: _maxPrice,
-                            hintText: '8000',
-                            maxDigits: DzNumber.amountDigits,
-                            onChanged: (_) => setState(() => _error = null),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
+                  onChanged: (v) => setState(() {
+                    _wilaya = v;
+                    _daira = null;
+                  }),
                 ),
+                if (_wilaya != null &&
+                    DairaIndex.instance.inWilaya(_wilaya!).isNotEmpty) ...[
+                  const SizedBox(height: AppTheme.s12),
+                  DropdownButtonFormField<String>(
+                    initialValue: (_daira != null &&
+                            DairaIndex.instance
+                                .inWilaya(_wilaya!)
+                                .any((d) => d.ar == _daira))
+                        ? _daira
+                        : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      hintText: 'اختر الدائرة (اختياري)',
+                      prefixIcon: Icon(Icons.location_city_outlined),
+                    ),
+                    items: [
+                      for (final d in DairaIndex.instance.inWilaya(_wilaya!))
+                        DropdownMenuItem(
+                          value: d.ar,
+                          child: Text('دائرة ${d.ar}'),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _daira = v),
+                  ),
+                ],
                 const SectionTitle('نطاق الخدمة', icon: Icons.radar_rounded),
                 Row(
                   children: [
@@ -509,26 +580,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 ],
               ),
             ),
-    );
-  }
-}
-
-/// A small always-visible label for a field. Placeholders vanish once a value
-/// is typed, which left the two price boxes unlabelled and ambiguous.
-class _FieldLabel extends StatelessWidget {
-  final String text;
-  const _FieldLabel(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontFamily: 'Cairo',
-        fontSize: AppTheme.fsCaption,
-        fontWeight: AppTheme.wStrong,
-        color: AppTheme.navy,
-      ),
     );
   }
 }

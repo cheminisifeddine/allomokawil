@@ -211,6 +211,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Re-decides the day dividers once a minute. See [_armAgeTick].
   Timer? _ageTimer;
+  /// Silent background poller so incoming replies appear without manual refresh.
+  Timer? _pollTimer;
+  bool _polling = false;
 
   @override
   void initState() {
@@ -218,7 +221,41 @@ class _ChatScreenState extends State<ChatScreen> {
     // Armed here, not from `build`: a timer made in `build` is a new timer on
     // every frame, and the tick multiplies.
     _armAgeTick();
+    _armLivePoll();
     _bootstrap();
+  }
+
+  void _armLivePoll() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      _silentRefresh();
+    });
+  }
+
+  Future<void> _silentRefresh() async {
+    final convId = _convId;
+    if (!mounted || convId == null || _loading || _sending || _polling) return;
+    if (_unsent.isNotEmpty) return;
+    _polling = true;
+    try {
+      final latest = await widget.repo.messages(convId);
+      if (!mounted) return;
+      if (latest.length != _messages.length ||
+          (latest.isNotEmpty &&
+              _messages.isNotEmpty &&
+              latest.last.id != _messages.last.id)) {
+        final shouldScroll = latest.length > _messages.length;
+        setState(() {
+          _messages = latest;
+          _error = null;
+        });
+        if (shouldScroll) _jumpToBottom();
+      }
+    } catch (_) {
+      // Silent background refresh never disrupts an active conversation.
+    } finally {
+      _polling = false;
+    }
   }
 
   /// Keep «اليوم» / «أمس» honest for as long as this thread sits open.
@@ -1067,6 +1104,8 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     _ageTimer?.cancel();
     _ageTimer = null;
+    _pollTimer?.cancel();
+    _pollTimer = null;
     _input.dispose();
     _scroll.dispose();
     super.dispose();
