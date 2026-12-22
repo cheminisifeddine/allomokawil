@@ -445,7 +445,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     for (final w in Taxonomy.wilayas)
                       DropdownMenuItem(
                         value: w.id,
-                        child: Text('${w.id} - ${w.nameAr}'),
+                        child: Text('${w.id} - ${w.name}'),
                       ),
                   ],
                   onChanged: (v) => setState(() {

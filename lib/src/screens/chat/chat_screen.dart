@@ -247,7 +247,7 @@ class _ChatScreenState extends State<ChatScreen> {
         final shouldScroll = latest.length > _messages.length;
         setState(() {
           _messages = latest;
-          _error = null;
+          _error = false;
         });
         if (shouldScroll) _jumpToBottom();
       }
