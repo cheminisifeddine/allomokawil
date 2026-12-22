@@ -12,6 +12,9 @@ class Daira {
   final String name;
   final String latin;
 
+  String get ar => name;
+  String get fr => latin;
+
   @override
   String toString() => '$name ($latin)';
 }
@@ -32,6 +35,8 @@ class DairaIndex {
 
   int get total =>
       _byWilaya.values.fold(0, (sum, list) => sum + list.length);
+
+  Future<void> ensureLoaded() => isLoaded ? Future.value() : load();
 
   Future<void> load() {
     final pending = _loading;

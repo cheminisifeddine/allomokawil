@@ -396,8 +396,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
     final wid = _wilaya;
     if (wid == null) return;
     await DairaIndex.instance.ensureLoaded();
-    if (!mounted) return;
-    final list = DairaIndex.instance.forWilaya(wid);
+    if (!context.mounted) return;
+    final list = DairaIndex.instance.inWilaya(wid);
     final picked = await showModalBottomSheet<_DairaPickResult>(
       context: context,
       isScrollControlled: true,

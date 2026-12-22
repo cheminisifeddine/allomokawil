@@ -65,7 +65,6 @@ class Quote {
   /// this wire does: D1 writes UTC with no zone marker, so `tryParse` would
   /// read it as Algiers wall-clock and date the bid an hour early.
   final DateTime? createdAt;
-  final String? workerReply;
 
   const Quote({
     required this.id,
